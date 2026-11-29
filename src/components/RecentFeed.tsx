@@ -1,4 +1,3 @@
-import { refreshFeed } from "../helpers/feed";
 import useStore from "../helpers/store";
 import StaticFeed from "./StaticFeed";
 
@@ -20,19 +19,9 @@ export default function RecentFeed() {
         {progress.done}/{progress.total} channels
       </span>
     </div>
-  ) : (
-    <div className="flex items-center gap-2">
-      {feedError && feed && (
-        <p className="text-xs text-error truncate">{feedError}</p>
-      )}
-      <button
-        className="btn btn-ghost btn-xs px-1 text-base-content/60"
-        onClick={() => refreshFeed(true)}
-      >
-        Refresh now
-      </button>
-    </div>
-  );
+  ) : feedError && feed ? (
+    <p className="text-xs text-error truncate">{feedError}</p>
+  ) : null;
 
   return (
     <StaticFeed

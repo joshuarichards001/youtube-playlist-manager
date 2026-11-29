@@ -123,16 +123,15 @@ export async function readFeed(db: D1Database) {
 }
 
 // Atomically claims the refresh. Returns true if this caller should run it.
-export async function claimRefresh(db: D1Database, force: boolean): Promise<boolean> {
+export async function claimRefresh(db: D1Database): Promise<boolean> {
   const now = Date.now();
-  const staleBefore = force ? now : now - REFRESH_INTERVAL_MS;
   const row = await db
     .prepare(
       `UPDATE feed_state SET started_at = ?1
        WHERE id = 1 AND refreshed_at <= ?2 AND started_at < ?3
        RETURNING id`
     )
-    .bind(now, staleBefore, now - REFRESH_LOCK_MS)
+    .bind(now, now - REFRESH_INTERVAL_MS, now - REFRESH_LOCK_MS)
     .first();
   return row !== null;
 }

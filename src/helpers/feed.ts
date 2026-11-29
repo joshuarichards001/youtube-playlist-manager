@@ -31,9 +31,9 @@ export async function loadFeed(quiet = false): Promise<void> {
 
 let running = false;
 
-// Refreshes the feed if it's stale (or always, with force). Safe to call often:
+// Refreshes the feed if it's stale. Safe to call often:
 // a no-op while a refresh is already running in this tab.
-export async function refreshFeed(force = false): Promise<void> {
+export async function refreshFeed(): Promise<void> {
   if (running) return;
   const { accessToken, subscriptions, setFeedRefresh, setFeed, setFeedError } =
     useStore.getState();
@@ -43,7 +43,7 @@ export async function refreshFeed(force = false): Promise<void> {
   try {
     const start = await fetch(
       "/api/feed/start",
-      authed(accessToken, { method: "POST", body: JSON.stringify({ force }) })
+      authed(accessToken, { method: "POST" })
     );
     if (!start.ok) return;
     const { claimed } = (await start.json()) as { claimed: boolean };
