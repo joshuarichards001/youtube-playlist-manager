@@ -21,6 +21,15 @@ export default function HomePage() {
   const videoViewerPip = useStore((state) => state.videoViewerPip);
   const setVideoViewerPip = useStore((state) => state.setVideoViewerPip);
   const [videoViewerExpanded, setVideoViewerExpanded] = useState(false);
+  // Channel opened from Subscriptions with no video playing: subscriptions stay
+  // on the left, the channel takes the viewer's place on the right.
+  const channelSplit = useStore(
+    (state) => state.channelSplit && state.currentView.type === "channel" && !state.viewingVideo,
+  );
+  const [channelExpanded, setChannelExpanded] = useState(false);
+  useEffect(() => {
+    if (!channelSplit) setChannelExpanded(false);
+  }, [channelSplit]);
   // The store's initial (default) view and playlists. While currentView is still
   // the default, the route in the URL hasn't been applied yet (a playlist route
   // waits for playlists to load), so the URL sync below leaves the path alone.
@@ -191,9 +200,25 @@ export default function HomePage() {
       <FeedRefreshBar />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
-        {(!viewingVideo || !videoViewerExpanded || videoViewerPip) && (
-          // Remount per route so each view starts scrolled to the top.
-          <Fragment key={pathForView(currentView) ?? "none"}>{renderMain()}</Fragment>
+        {(!viewingVideo || !videoViewerExpanded || videoViewerPip) &&
+          !(channelSplit && channelExpanded) && (
+          // Remount per route so each view starts scrolled to the top. In the
+          // channel split this slot keeps the Subscriptions key, so the list
+          // stays mounted (and scrolled) while channels open beside it.
+          <Fragment key={channelSplit ? "/subscriptions" : pathForView(currentView) ?? "none"}>
+            {channelSplit ? <Subscriptions /> : renderMain()}
+          </Fragment>
+        )}
+        {channelSplit && (
+          <Fragment key={pathForView(currentView) ?? "none"}>
+            <Videos
+              pane={{
+                expanded: channelExpanded,
+                onExpandToggle: () => setChannelExpanded((e) => !e),
+                onClose: () => setCurrentView({ type: "subscriptions" }),
+              }}
+            />
+          </Fragment>
         )}
         {viewingVideo && (
           <VideoViewer

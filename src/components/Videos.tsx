@@ -40,7 +40,16 @@ const restoreVideo = (pending: Omit<PendingDelete, "timer">) => {
   ]);
 };
 
-export default function Videos() {
+type PaneProps = {
+  expanded: boolean;
+  onExpandToggle: () => void;
+  onClose: () => void;
+};
+
+// `pane` renders the list as the right-hand pane beside Subscriptions, laid
+// out like the video viewer: half width on xl+, the whole main pane below it
+// or when expanded.
+export default function Videos({ pane }: { pane?: PaneProps } = {}) {
   const accessToken = useStore((state) => state.accessToken);
   const videos = useStore((state) => state.videos);
   const setVideos = useStore((state) => state.setVideos);
@@ -342,8 +351,44 @@ export default function Videos() {
   return (
     <>
       {(selectedPlaylist || selectedSubscription) && (
-        <div className={`pt-4 px-4 md:pt-10 md:px-10 overflow-y-auto flex-col ${viewingVideo && !videoViewerPip ? 'hidden xl:flex xl:w-1/2' : 'flex w-full'}`}>
+        <div className={`pt-4 px-4 md:pt-10 md:px-10 overflow-y-auto flex-col ${
+          pane
+            ? `flex min-w-0 xl:border-l border-base-300 bg-base-100 ${pane.expanded ? 'w-full' : 'w-full xl:w-1/2'}`
+            : viewingVideo && !videoViewerPip ? 'hidden xl:flex xl:w-1/2' : 'flex w-full'
+        }`}>
           <ListHeader
+            paneActions={pane && (
+              <>
+                <button
+                  className="btn btn-ghost btn-sm btn-circle hidden xl:flex"
+                  onClick={pane.onExpandToggle}
+                  title={pane.expanded ? "Collapse" : "Expand"}
+                >
+                  {pane.expanded ? (
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="3" y1="12" x2="10" y2="12" />
+                      <polyline points="6 8 10 12 6 16" />
+                      <line x1="21" y1="12" x2="14" y2="12" />
+                      <polyline points="18 8 14 12 18 16" />
+                    </svg>
+                  ) : (
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="10" y1="12" x2="3" y2="12" />
+                      <polyline points="6 8 3 12 6 16" />
+                      <line x1="14" y1="12" x2="21" y2="12" />
+                      <polyline points="18 8 21 12 18 16" />
+                    </svg>
+                  )}
+                </button>
+                <button
+                  className="btn btn-ghost btn-sm btn-circle"
+                  onClick={pane.onClose}
+                  title="Close"
+                >
+                  ✕
+                </button>
+              </>
+            )}
             selectedCount={selectedVideos.length}
             totalCount={videos.length}
             onSelectAll={() => setAllSelected(true)}

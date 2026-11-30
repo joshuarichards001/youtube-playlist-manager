@@ -36,6 +36,13 @@ interface State {
   videoViewerPip: boolean;
   setVideoViewerPip: (videoViewerPip: boolean) => void;
 
+  // True when a channel was opened from the Subscriptions page with no video
+  // playing: HomePage keeps the subscriptions list on the left and shows the
+  // channel in the right-hand pane. Cleared by any other navigation and by
+  // opening a video.
+  channelSplit: boolean;
+  setChannelSplit: (channelSplit: boolean) => void;
+
   gridView: boolean;
   setGridView: (gridView: boolean) => void;
 
@@ -103,6 +110,7 @@ const useStore = create<State>(
     setCurrentView: (currentView) =>
       set({
         currentView,
+        channelSplit: false,
         videos: [],
         nextPageToken: null,
         ...(currentView.type === "playlist" && {
@@ -133,10 +141,14 @@ const useStore = create<State>(
     setUser: (user) => set({ user }),
 
     viewingVideo: null,
-    setViewingVideo: (viewingVideo) => set({ viewingVideo }),
+    setViewingVideo: (viewingVideo) =>
+      set({ viewingVideo, ...(viewingVideo && { channelSplit: false }) }),
 
     videoViewerPip: false,
     setVideoViewerPip: (videoViewerPip) => set({ videoViewerPip }),
+
+    channelSplit: false,
+    setChannelSplit: (channelSplit) => set({ channelSplit }),
 
     gridView: true,
     setGridView: (gridView) => set({ gridView }),

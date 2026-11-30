@@ -15,6 +15,8 @@ type Props = {
   hideSort?: boolean;
   // False hides the view controls entirely (e.g. no results yet).
   showActions?: boolean;
+  // Pane controls (expand / close) pinned to the far right of the first row.
+  paneActions?: ReactNode;
 };
 
 // Header for any video list. Layout adapts to the width of the pane it's in
@@ -35,6 +37,7 @@ export default function ListHeader({
   selectionActions,
   hideSort,
   showActions = true,
+  paneActions,
 }: Props) {
   const gridView = useStore((state) => state.gridView);
   const setGridView = useStore((state) => state.setGridView);
@@ -72,6 +75,9 @@ export default function ListHeader({
               </svg>
             </button>
           </div>
+        )}
+        {paneActions && (
+          <div className="flex items-center gap-1 flex-shrink-0">{paneActions}</div>
         )}
       </div>
 

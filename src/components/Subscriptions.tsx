@@ -14,6 +14,16 @@ export default function Subscriptions() {
   const setViewingVideo = useStore((state) => state.setViewingVideo);
   const viewingVideo = useStore((state) => state.viewingVideo);
   const videoViewerPip = useStore((state) => state.videoViewerPip);
+  const setChannelSplit = useStore((state) => state.setChannelSplit);
+  const currentView = useStore((state) => state.currentView);
+  // Rendered next to a channel pane (HomePage), not as the whole main pane.
+  const channelSplit = useStore(
+    (state) => state.channelSplit && state.currentView.type === "channel",
+  );
+  const activeChannelId =
+    channelSplit && currentView.type === "channel"
+      ? currentView.subscription.channelId
+      : null;
 
   const [loading, setLoading] = useState(false);
 
@@ -51,6 +61,9 @@ export default function Subscriptions() {
     setCurrentView({ type: "channel", subscription });
     setSidebarOpen(false);
     if (window.innerWidth < 768) setViewingVideo(null);
+    // With no video playing, open the channel beside the list instead of
+    // replacing it (same split / full-pane rules as the video viewer).
+    if (!useStore.getState().viewingVideo) setChannelSplit(true);
   };
 
   const sorted = [...subscriptions].sort((a, b) =>
@@ -106,7 +119,9 @@ ${outlines}
   return (
     <div
       className={`pt-4 px-4 md:pt-10 md:px-10 overflow-y-auto flex-col ${
-        viewingVideo && !videoViewerPip ? "hidden xl:flex xl:w-1/2" : "flex w-full"
+        (viewingVideo && !videoViewerPip) || channelSplit
+          ? "hidden xl:flex xl:w-1/2"
+          : "flex w-full"
       }`}
     >
       <div className="flex items-center gap-3 mb-4">
@@ -139,7 +154,9 @@ ${outlines}
           {sorted.map((subscription) => (
             <li key={subscription.id}>
               <button
-                className="group w-full p-3 rounded-md hover:bg-neutral/10 text-base flex flex-row items-center gap-3"
+                className={`group w-full p-3 rounded-md hover:bg-neutral/10 text-base flex flex-row items-center gap-3 ${
+                  activeChannelId === subscription.channelId ? "bg-neutral/10" : ""
+                }`}
                 onClick={() => openChannel(subscription)}
               >
                 <img
