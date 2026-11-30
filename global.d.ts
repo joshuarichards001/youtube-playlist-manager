@@ -71,7 +71,6 @@ type CurrentView =
   | { type: 'channel'; subscription: Subscription }
   | { type: 'subscriptions' }
   | { type: 'feed' }
-  | { type: 'recommended' }
   | { type: 'search' }
   | { type: 'history' }
   | { type: 'none' };

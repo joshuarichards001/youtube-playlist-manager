@@ -12,7 +12,6 @@ export default function Sidebar() {
   const setVideoViewerPip = useStore((state) => state.setVideoViewerPip);
 
   const isFeed = currentView.type === "feed";
-  const isRecommended = currentView.type === "recommended";
   const isSubscriptions = currentView.type === "subscriptions";
   const isSearch = currentView.type === "search";
   const isHistory = currentView.type === "history";
@@ -96,16 +95,6 @@ export default function Sidebar() {
           }}
         >
           Recent Feed
-        </button>
-        <button
-          className={`w-full p-2 rounded-md hover:bg-neutral/10 text-base text-left font-semibold ${isRecommended ? "bg-neutral/10" : ""}`}
-          onClick={() => {
-            setCurrentView({ type: "recommended" });
-            setSidebarOpen(false);
-            if (window.innerWidth < 768 && viewingVideo) setVideoViewerPip(true);
-          }}
-        >
-          Recommended
         </button>
         <button
           className={`w-full p-2 rounded-md hover:bg-neutral/10 text-base text-left font-semibold ${isSubscriptions ? "bg-neutral/10" : ""}`}

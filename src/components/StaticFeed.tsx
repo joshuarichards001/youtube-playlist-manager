@@ -21,26 +21,19 @@ const toViewerVideo = (v: FeedVideo): Video => ({
 
 type Props = {
   title: string;
-  // Either a static JSON file to fetch, or feed data the caller already has.
-  src?: string;
-  data?: StaticFeedData | null;
+  data: StaticFeedData | null;
   dataError?: string | null;
   // Extra content under the title (e.g. refresh progress).
   headerExtra?: ReactNode;
   emptyMessage?: string;
-  // When false the JSON array order is meaningful (recommendation ranking),
-  // so the sort dropdown is hidden and no sorting is applied.
-  sortable?: boolean;
 };
 
 export default function StaticFeed({
   title,
-  src,
-  data = null,
-  dataError = null,
+  data: feed,
+  dataError: error = null,
   headerExtra,
   emptyMessage = "The feed is empty.",
-  sortable = false,
 }: Props) {
   const gridView = useStore((state) => state.gridView);
   const viewingVideo = useStore((state) => state.viewingVideo);
@@ -52,13 +45,9 @@ export default function StaticFeed({
   const setCurrentView = useStore((state) => state.setCurrentView);
 
   useEffect(() => {
-    if (sortable) setSort("releaseDate");
-  }, [sortable, setSort]);
+    setSort("releaseDate");
+  }, [setSort]);
 
-  const [fetched, setFetched] = useState<StaticFeedData | null>(null);
-  const [fetchError, setFetchError] = useState<string | null>(null);
-  const feed = src ? fetched : data;
-  const error = src ? fetchError : dataError;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const toggleSelected = (id: string) => {
@@ -72,9 +61,8 @@ export default function StaticFeed({
 
   const sortedVideos = useMemo(() => {
     if (!feed) return [];
-    if (!sortable) return feed.videos;
     return sortVideos(feed.videos, sort);
-  }, [feed, sort, sortable]);
+  }, [feed, sort]);
 
   const handleDragStart = (e: React.DragEvent, video: FeedVideo) => {
     e.dataTransfer.setData(
@@ -93,28 +81,6 @@ export default function StaticFeed({
     dragImage.src = video.thumbnail;
     e.dataTransfer.setDragImage(dragImage, 20, 20);
   };
-
-  useEffect(() => {
-    setSelectedIds(new Set());
-    if (!src) return;
-    let cancelled = false;
-    setFetched(null);
-    setFetchError(null);
-    fetch(src, { cache: "no-cache" })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((json: StaticFeedData) => {
-        if (!cancelled) setFetched(json);
-      })
-      .catch((err) => {
-        if (!cancelled) setFetchError(err.message);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [src]);
 
   const handleChannelClick = useCallback((channelId: string) => {
     const match = subscriptions.find((s) => s.channelId === channelId);
@@ -141,7 +107,6 @@ export default function StaticFeed({
             setSelectedIds(new Set(feed?.videos.map((v) => v.id) ?? []))
           }
           onDeselectAll={() => setSelectedIds(new Set())}
-          hideSort={!sortable}
           selectionActions={
             <MoveDropdown
               selectedVideoResourceIds={Array.from(selectedIds)}

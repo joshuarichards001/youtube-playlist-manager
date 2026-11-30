@@ -30,7 +30,6 @@ export default function RecentFeed() {
       dataError={feedError}
       headerExtra={headerExtra}
       emptyMessage={progress ? "Fetching your subscriptions…" : "No videos yet."}
-      sortable
     />
   );
 }

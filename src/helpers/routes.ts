@@ -6,8 +6,6 @@ export const pathForView = (view: CurrentView): string | null => {
   switch (view.type) {
     case "feed":
       return "/feed";
-    case "recommended":
-      return "/recommended";
     case "subscriptions":
       return "/subscriptions";
     case "search":
@@ -35,8 +33,6 @@ export const viewForPath = (
     case undefined:
     case "feed":
       return { type: "feed" };
-    case "recommended":
-      return { type: "recommended" };
     case "subscriptions":
       return { type: "subscriptions" };
     case "search":

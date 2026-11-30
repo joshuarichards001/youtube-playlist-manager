@@ -8,7 +8,6 @@ import History from "./History";
 import Search from "./Search";
 import Subscriptions from "./Subscriptions";
 import RecentFeed, { FeedRefreshBar } from "./RecentFeed";
-import StaticFeed from "./StaticFeed";
 import VideoViewer from "./VideoViewer";
 import Videos from "./Videos";
 
@@ -186,8 +185,6 @@ export default function HomePage() {
   const renderMain = () => {
     if (currentView.type === "feed")
       return <RecentFeed />;
-    if (currentView.type === "recommended")
-      return <StaticFeed title="Recommended" src="/recommended-feed.json" />;
     if (currentView.type === "subscriptions") return <Subscriptions />;
     if (currentView.type === "search") return <Search />;
     if (currentView.type === "history") return <History />;
