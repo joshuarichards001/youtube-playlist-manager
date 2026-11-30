@@ -176,25 +176,27 @@ export const fetchChannelVideosAPI = async (
   pageToken: string | null
 ): Promise<{ videos: Video[]; nextPageToken: string | null }> => {
   try {
-    const searchResult = await axios.get(
-      "https://www.googleapis.com/youtube/v3/search",
+    // Page the channel's uploads playlist (UC… → UU…) rather than the search
+    // endpoint: playlistItems costs 1 quota unit vs. 100 for search, and isn't
+    // subject to search's per-minute rate limit. It's newest-first already.
+    const uploadsPlaylistId = channelId.replace(/^UC/, "UU");
+    const result = await axios.get(
+      "https://www.googleapis.com/youtube/v3/playlistItems",
       {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
         params: {
-          part: "snippet",
-          channelId,
-          order: "date",
-          type: "video",
+          part: "contentDetails",
+          playlistId: uploadsPlaylistId,
           maxResults: 50,
           pageToken,
         },
       }
     );
 
-    const videoIds = searchResult.data.items
-      .map((item: { id: { videoId: string } }) => item.id.videoId);
+    const videoIds: string[] = result.data.items
+      .map((item: { contentDetails: { videoId: string } }) => item.contentDetails.videoId);
 
     if (videoIds.length === 0) {
       return { videos: [], nextPageToken: null };
@@ -205,7 +207,7 @@ export const fetchChannelVideosAPI = async (
     // Exclude Shorts (<= 60s) from the channel videos list.
     const videos = hydrated.filter((video) => video.durationSeconds > 60);
 
-    return { videos, nextPageToken: searchResult.data.nextPageToken ?? null };
+    return { videos, nextPageToken: result.data.nextPageToken ?? null };
   } catch (error) {
     console.error("Error fetching channel videos:", error);
     return { videos: [], nextPageToken: null };

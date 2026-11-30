@@ -127,18 +127,29 @@ export default function Videos({ pane }: { pane?: PaneProps } = {}) {
       }
 
       setLoading(true);
-      const videoResponse = await fetchChannelVideosAPI(
-        accessToken,
-        selectedSubscription.channelId,
-        nextPageToken
-      );
+      // Shorts are filtered out after fetching, so a page from a Shorts-heavy
+      // channel can come back empty — keep going (bounded) until there's
+      // something to show.
+      const fetched: Video[] = [];
+      let pageToken = nextPageToken;
+      let pages = 0;
+      do {
+        const videoResponse = await fetchChannelVideosAPI(
+          accessToken,
+          selectedSubscription.channelId,
+          pageToken
+        );
+        fetched.push(...videoResponse.videos);
+        pageToken = videoResponse.nextPageToken;
+        pages++;
+      } while (pageToken && fetched.length === 0 && pages < 3);
 
       // Bail if the user switched views while we were loading.
       const view = useStore.getState().currentView;
       if (view.type !== "channel" || view.subscription.channelId !== selectedSubscription.channelId) return;
 
-      appendSorted(videoResponse.videos);
-      setNextPageToken(videoResponse.nextPageToken);
+      appendSorted(fetched);
+      setNextPageToken(pageToken);
       setLoading(false);
     } catch (error) {
       console.error("Error fetching channel videos:", error);
