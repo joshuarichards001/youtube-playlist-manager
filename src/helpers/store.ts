@@ -61,6 +61,10 @@ interface State {
   // Non-null while a feed refresh is running.
   feedRefresh: FeedRefreshProgress | null;
   setFeedRefresh: (feedRefresh: FeedRefreshProgress | null) => void;
+
+  // Short message shown as a toast (HomePage), cleared after a few seconds.
+  notice: string | null;
+  showNotice: (notice: string) => void;
 }
 
 export type FeedRefreshProgress = { done: number; total: number; failed: number };
@@ -96,6 +100,8 @@ const savePlaylistSort = (playlistId: string, sort: SortValues) => {
     // storage unavailable; keep in-memory state only
   }
 };
+
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
 const useStore = create<State>(
   // @ts-expect-error-next-line
@@ -172,6 +178,13 @@ const useStore = create<State>(
     setFeedError: (feedError) => set({ feedError }),
     feedRefresh: null,
     setFeedRefresh: (feedRefresh) => set({ feedRefresh }),
+
+    notice: null,
+    showNotice: (notice) => {
+      clearTimeout(noticeTimer);
+      set({ notice });
+      noticeTimer = setTimeout(() => set({ notice: null }), 4000);
+    },
   }))
 );
 

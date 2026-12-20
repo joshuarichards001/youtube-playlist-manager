@@ -19,6 +19,7 @@ export default function HomePage() {
   const setViewingVideo = useStore((state) => state.setViewingVideo);
   const videoViewerPip = useStore((state) => state.videoViewerPip);
   const setVideoViewerPip = useStore((state) => state.setVideoViewerPip);
+  const notice = useStore((state) => state.notice);
   const [videoViewerExpanded, setVideoViewerExpanded] = useState(false);
   // Channel opened from Subscriptions with no video playing: subscriptions stay
   // on the left, the channel takes the viewer's place on the right.
@@ -229,6 +230,13 @@ export default function HomePage() {
           />
         )}
       </div>
+      {notice && (
+        <div className="toast toast-center z-50">
+          <div className="alert shadow-lg py-2">
+            <span className="text-sm">{notice}</span>
+          </div>
+        </div>
+      )}
     </main>
   )
 }

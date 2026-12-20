@@ -259,13 +259,53 @@ export const searchVideosAPI = async (
   }
 };
 
+// Every video ID currently in a playlist. Pages through playlistItems asking
+// only for the video IDs (1 quota unit per 50 items).
+export const fetchPlaylistVideoIdsAPI = async (
+  accessToken: string,
+  playlistId: string
+): Promise<Set<string>> => {
+  const ids = new Set<string>();
+  let pageToken: string | undefined;
+  do {
+    const result = await axios.get(
+      "https://www.googleapis.com/youtube/v3/playlistItems",
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        params: {
+          part: "contentDetails",
+          playlistId,
+          maxResults: 50,
+          pageToken,
+          fields: "nextPageToken,items/contentDetails/videoId",
+        },
+      }
+    );
+    for (const item of result.data.items ?? []) {
+      ids.add(item.contentDetails.videoId);
+    }
+    pageToken = result.data.nextPageToken;
+  } while (pageToken);
+  return ids;
+};
+
+// Adds only the videos that aren't already in the playlist (YouTube happily
+// accepts duplicates). `skipped` counts videos that were already there.
 export const addVideosToPlaylistAPI = async (
   accessToken: string,
   videoIds: string[],
   playlistId: string
-) => {
+): Promise<{ added: number; skipped: number }> => {
+  const unique = [...new Set(videoIds)];
+  let added = 0;
+  let skipped = 0;
   try {
-    for (const videoId of videoIds) {
+    const existing = await fetchPlaylistVideoIdsAPI(accessToken, playlistId);
+    const toAdd = unique.filter((id) => !existing.has(id));
+    skipped = unique.length - toAdd.length;
+    for (const videoId of toAdd) {
       await axios.post(
         "https://www.googleapis.com/youtube/v3/playlistItems",
         {
@@ -287,10 +327,12 @@ export const addVideosToPlaylistAPI = async (
           },
         }
       );
+      added++;
     }
   } catch (error) {
     console.error("Error adding videos to playlist:", error);
   }
+  return { added, skipped };
 };
 
 export const deleteVideosFromPlaylistAPI = async (

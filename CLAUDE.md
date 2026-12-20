@@ -58,7 +58,7 @@ There is no router. `src/helpers/routes.ts` maps `CurrentView` ↔ path (`/feed`
 `src/helpers/youtubeAPI/` wraps the YouTube Data API with axios. Each function takes `accessToken` as its first argument; callers pull it from the store. Errors are caught and logged — functions return empty arrays / `null` / `false` on failure rather than throwing, so callers generally don't need try/catch.
 
 - `playlistAPI.ts` — list/create/delete playlists.
-- `videoAPI.ts` — playlist items (`fetchVideosAPI`), channel uploads via search endpoint (`fetchChannelVideosAPI`), bulk detail hydration (`fetchVideoDetailsAPI`), plus comments, add, delete. Add/delete iterate serially — the API has no batch endpoint.
+- `videoAPI.ts` — playlist items (`fetchVideosAPI`), channel uploads via search endpoint (`fetchChannelVideosAPI`), bulk detail hydration (`fetchVideoDetailsAPI`), plus comments, add, delete. Add/delete iterate serially — the API has no batch endpoint. `addVideosToPlaylistAPI` first lists the target playlist's video IDs (`fetchPlaylistVideoIdsAPI`) and skips any already there, returning `{ added, skipped }`; callers bump `videoCount` by `added` and show `skipped` via the store's `showNotice` toast.
 - `subscriptionAPI.ts` — paginates through all subscriptions in one call (loops until `nextPageToken` is absent); unsubscribe.
 - `userAPI.ts` — current user profile.
 

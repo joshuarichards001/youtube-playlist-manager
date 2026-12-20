@@ -25,6 +25,7 @@ export default function MoveDropdown({
   const playlists = useStore((state) => state.playlists);
   const setPlaylists = useStore((state) => state.setPlaylists);
   const accessToken = useStore((state) => state.accessToken);
+  const showNotice = useStore((state) => state.showNotice);
 
   const filteredPlaylists = playlists.filter(
     (playlist) => playlist.id !== sourcePlaylistId
@@ -36,7 +37,7 @@ export default function MoveDropdown({
     setLoading(true);
     const toRemove = mode === "move" ? selectedVideoItemIds ?? [] : [];
 
-    await Promise.all([
+    const [{ added, skipped }] = await Promise.all([
       addVideosToPlaylistAPI(accessToken, selectedVideoResourceIds, playlistId),
       toRemove.length > 0
         ? deleteVideosFromPlaylistAPI(accessToken, toRemove)
@@ -47,7 +48,7 @@ export default function MoveDropdown({
       if (playlist.id === playlistId) {
         return {
           ...playlist,
-          videoCount: playlist.videoCount + selectedVideoResourceIds.length,
+          videoCount: playlist.videoCount + added,
         };
       }
       if (sourcePlaylistId && playlist.id === sourcePlaylistId) {
@@ -59,6 +60,15 @@ export default function MoveDropdown({
       return playlist;
     });
     setPlaylists(updatedPlaylists);
+
+    if (skipped > 0) {
+      const title = playlists.find((p) => p.id === playlistId)?.title ?? "that playlist";
+      showNotice(
+        skipped === 1 && selectedVideoResourceIds.length === 1
+          ? `Already in "${title}"`
+          : `${skipped} already in "${title}", skipped`
+      );
+    }
 
     setLoading(false);
     onComplete();

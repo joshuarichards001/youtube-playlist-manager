@@ -13,6 +13,7 @@ export default function Playlists() {
   const setSidebarOpen = useStore((state) => state.setSidebarOpen);
   const viewingVideo = useStore((state) => state.viewingVideo);
   const setVideoViewerPip = useStore((state) => state.setVideoViewerPip);
+  const showNotice = useStore((state) => state.showNotice);
 
   const selectedPlaylist = currentView.type === 'playlist' ? currentView.playlist : null;
   const [dragOverId, setDragOverId] = useState<string | null>(null);
@@ -50,24 +51,27 @@ export default function Playlists() {
     }
 
     try {
-      if (isFromPlaylist) {
-        await Promise.all([
-          addVideosToPlaylistAPI(accessToken, [videoId], targetPlaylistId),
-          deleteVideosFromPlaylistAPI(accessToken, [videoItemId]),
-        ]);
-      } else {
-        await addVideosToPlaylistAPI(accessToken, [videoId], targetPlaylistId);
-      }
+      const [{ added, skipped }] = await Promise.all([
+        addVideosToPlaylistAPI(accessToken, [videoId], targetPlaylistId),
+        isFromPlaylist
+          ? deleteVideosFromPlaylistAPI(accessToken, [videoItemId])
+          : Promise.resolve(),
+      ]);
 
       const updatedPlaylists = playlists.map((playlist) => {
         if (isFromPlaylist && playlist.id === sourcePlaylistId) {
           return { ...playlist, videoCount: playlist.videoCount - 1 };
         } else if (playlist.id === targetPlaylistId) {
-          return { ...playlist, videoCount: playlist.videoCount + 1 };
+          return { ...playlist, videoCount: playlist.videoCount + added };
         }
         return playlist;
       });
       setPlaylists(updatedPlaylists);
+
+      if (skipped > 0) {
+        const title = playlists.find((p) => p.id === targetPlaylistId)?.title ?? "that playlist";
+        showNotice(`Already in "${title}"`);
+      }
     } catch (error) {
       console.error("Error moving video:", error);
       setVideos(previousVideos);
