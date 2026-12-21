@@ -1,3 +1,5 @@
+import { getWatchedFraction } from "./resumePosition";
+
 export const convertDurationToSeconds = (duration: string): number => {
   const match = duration.match(/PT(\d+H)?(\d+M)?(\d+S)?/);
   if (!match) {
@@ -60,28 +62,38 @@ export const formatTotalDuration = (totalSeconds: number): string => {
   return `${totalSeconds}s`;
 };
 
-// Returns a new array; never mutates. Missing/NaN fields sort last instead of
-// poisoning the comparator (a NaN result makes Array.sort order undefined).
+// Direction used when a sort is picked without choosing one explicitly.
+export const defaultSort = (by: SortValues): Sort => ({
+  by,
+  direction: by === "title" ? "asc" : "desc",
+});
+
+// The value a video is sorted on, or null if it's missing (or NaN).
+const sortKey = (video: Partial<Video>, by: SortValues): string | number | null => {
+  if (by === "progress") {
+    return getWatchedFraction(video.resourceId ?? video.id ?? "");
+  }
+  const value = video[by === "duration" ? "durationSeconds" : by];
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  return value || null;
+};
+
+// Returns a new array; never mutates. Videos missing the sorted field go last
+// in either direction.
 export const sortVideos = <T extends Partial<Video>>(
   videos: T[],
-  sort: SortValues
+  { by, direction }: Sort
 ): T[] => {
-  const num = (n: number | undefined) => (Number.isFinite(n) ? (n as number) : -1);
-  const str = (s: string | undefined) => s ?? "";
-  return [...videos].sort((a, b) => {
-    switch (sort) {
-      case "title":
-        return str(a.title).localeCompare(str(b.title));
-      case "viewCount":
-        return num(b.viewCount) - num(a.viewCount);
-      case "releaseDate":
-        return str(b.releaseDate).localeCompare(str(a.releaseDate));
-      case "dateAdded":
-        return str(b.dateAdded).localeCompare(str(a.dateAdded));
-      case "duration":
-        return num(b.durationSeconds) - num(a.durationSeconds);
-      default:
-        return 0;
-    }
-  });
+  const sign = direction === "asc" ? 1 : -1;
+  return videos
+    .map((video) => ({ video, key: sortKey(video, by) }))
+    .sort((a, b) => {
+      if (a.key === null || b.key === null) {
+        return Number(a.key === null) - Number(b.key === null);
+      }
+      return typeof a.key === "string"
+        ? sign * a.key.localeCompare(String(b.key))
+        : sign * (a.key - Number(b.key));
+    })
+    .map(({ video }) => video);
 };

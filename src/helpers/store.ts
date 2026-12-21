@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
-import { sortVideos } from "./functions";
+import { defaultSort, sortVideos } from "./functions";
 
 interface State {
   playlists: Playlist[];
@@ -24,8 +24,8 @@ interface State {
   nextPageToken: string | null;
   setNextPageToken: (nextPageToken: string | null) => void;
 
-  sort: SortValues;
-  setSort: (sort: SortValues) => void;
+  sort: Sort;
+  setSort: (sort: Sort) => void;
 
   user: User;
   setUser: (user: User) => void;
@@ -81,9 +81,10 @@ const readSidebarCollapsed = () => {
 
 // Last-used sort per playlist id, persisted per device.
 const PLAYLIST_SORT_KEY = "yt-playlist-sort";
-const DEFAULT_PLAYLIST_SORT: SortValues = "dateAdded";
+const DEFAULT_SORT = defaultSort("dateAdded");
 
-const readPlaylistSorts = (): Record<string, SortValues> => {
+// Entries saved before sort directions existed are a bare SortValues string.
+const readPlaylistSorts = (): Record<string, Sort | SortValues> => {
   try {
     return JSON.parse(localStorage.getItem(PLAYLIST_SORT_KEY) ?? "{}") ?? {};
   } catch {
@@ -91,7 +92,13 @@ const readPlaylistSorts = (): Record<string, SortValues> => {
   }
 };
 
-const savePlaylistSort = (playlistId: string, sort: SortValues) => {
+const readPlaylistSort = (playlistId: string): Sort => {
+  const saved = readPlaylistSorts()[playlistId];
+  if (!saved) return DEFAULT_SORT;
+  return typeof saved === "string" ? defaultSort(saved) : saved;
+};
+
+const savePlaylistSort = (playlistId: string, sort: Sort) => {
   try {
     const sorts = readPlaylistSorts();
     sorts[playlistId] = sort;
@@ -120,7 +127,7 @@ const useStore = create<State>(
         videos: [],
         nextPageToken: null,
         ...(currentView.type === "playlist" && {
-          sort: readPlaylistSorts()[currentView.playlist.id] ?? DEFAULT_PLAYLIST_SORT,
+          sort: readPlaylistSort(currentView.playlist.id),
         }),
       }),
 
@@ -136,7 +143,7 @@ const useStore = create<State>(
     nextPageToken: null,
     setNextPageToken: (nextPageToken) => set({ nextPageToken }),
 
-    sort: "dateAdded",
+    sort: DEFAULT_SORT,
     setSort: (sort) => {
       const { currentView, videos } = get();
       if (currentView.type === "playlist") savePlaylistSort(currentView.playlist.id, sort);

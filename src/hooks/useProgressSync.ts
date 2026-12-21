@@ -13,7 +13,13 @@ export default function useProgressSync() {
   useEffect(() => {
     if (!signedIn) return;
 
-    const sync = () => syncResumePositions(useStore.getState().accessToken);
+    const sync = async () => {
+      const changed = await syncResumePositions(useStore.getState().accessToken);
+      // Lists sorted by percentage watched were ordered with the old positions;
+      // a new sort object makes them re-sort.
+      const { sort, setSort } = useStore.getState();
+      if (changed && sort.by === "progress") setSort({ ...sort });
+    };
     sync();
 
     const interval = window.setInterval(() => {

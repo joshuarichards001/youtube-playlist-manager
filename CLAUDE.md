@@ -45,6 +45,7 @@ The site is only usable while NextDNS Parental Control would let YouTube through
 - `playlists`, `subscriptions` — sidebar data.
 - `currentView` — discriminated union `{ type: 'playlist' | 'channel' | 'none' }` that drives what `Videos.tsx` renders. Setting `currentView` also clears `videos` and `nextPageToken` in the same update.
 - `videos`, `nextPageToken`, `sort`, `viewingVideo`, `gridView`, `sidebarOpen`.
+- `sort` is `{ by, direction }`, remembered per playlist in localStorage (`yt-playlist-sort`; older entries are a bare `by` string). `sortVideos` puts videos missing the field last in either direction. `progress` sorts by `getWatchedFraction` (same value as the thumbnail bar); lists don't re-sort on every saved position while a video plays, only when `useProgressSync` pulls in new ones (or the feed is re-read).
 - `channelSplit` — set when a channel is opened from Subscriptions with no video playing; `HomePage` then keeps `Subscriptions` on the left and renders `Videos` with a `pane` prop on the right (half width on `xl+`, whole pane below `xl` or when expanded — same rules as `VideoViewer`). `setCurrentView` and opening a video clear it.
 
 The Zustand middleware `devtools` is used; there is a `@ts-expect-error` above the `devtools(...)` call — leave it unless you're intentionally re-typing the store.

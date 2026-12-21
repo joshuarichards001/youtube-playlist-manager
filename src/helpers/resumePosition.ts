@@ -11,7 +11,7 @@
 // without opening each video.
 
 import { useSyncExternalStore } from "react";
-import { markWatched, markWatchedMany, WATCHED_FRACTION } from "./watched";
+import { isWatched, markWatched, markWatchedMany, WATCHED_FRACTION } from "./watched";
 
 const STORAGE_KEY = "yt-resume";
 const CURSOR_KEY = "yt-resume-cursor";
@@ -193,14 +193,15 @@ function isValidEntry(e: unknown): e is ResumeEntry & { videoId: string } {
   );
 }
 
-let syncInFlight: Promise<void> | null = null;
+let syncInFlight: Promise<boolean> | null = null;
 
 // Pulls every cloud position written since the last sync and merges it into
 // the local store (newer savedAt wins), so thumbnails show progress and the
 // watched badge for videos watched on other devices. The cursor is the
-// server's updated_at clock, kept in localStorage.
-export function syncResumePositions(accessToken: string | null): Promise<void> {
-  if (!accessToken) return Promise.resolve();
+// server's updated_at clock, kept in localStorage. Resolves to whether any
+// local position changed.
+export function syncResumePositions(accessToken: string | null): Promise<boolean> {
+  if (!accessToken) return Promise.resolve(false);
   if (syncInFlight) return syncInFlight;
 
   syncInFlight = (async () => {
@@ -216,12 +217,12 @@ export function syncResumePositions(accessToken: string | null): Promise<void> {
       const res = await fetch(`/api/progress?since=${since}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       data = await res.json();
     } catch {
-      return; // offline or /api unavailable (npm run dev:vite)
+      return false; // offline or /api unavailable (npm run dev:vite)
     }
-    if (!Array.isArray(data.entries)) return;
+    if (!Array.isArray(data.entries)) return false;
 
     const local = readStore();
     const next: ResumeStore = { ...local };
@@ -253,6 +254,7 @@ export function syncResumePositions(accessToken: string | null): Promise<void> {
         // next sync will just re-fetch from the old cursor
       }
     }
+    return changed;
   })().finally(() => {
     syncInFlight = null;
   });
@@ -267,10 +269,18 @@ function subscribe(listener: () => void) {
 
 // Fraction (0–1) of a partially watched video, or null if there is no saved
 // position (never started, or finished and reset to 0).
+function getResumeProgress(videoId: string): number | null {
+  const entry = readStore()[videoId];
+  if (!entry || entry.position <= 0 || !(entry.duration > 0)) return null;
+  return Math.min(1, entry.position / entry.duration);
+}
+
 export function useResumeProgress(videoId: string): number | null {
-  return useSyncExternalStore(subscribe, () => {
-    const entry = readStore()[videoId];
-    if (!entry || entry.position <= 0 || !(entry.duration > 0)) return null;
-    return Math.min(1, entry.position / entry.duration);
-  });
+  return useSyncExternalStore(subscribe, () => getResumeProgress(videoId));
+}
+
+// Fraction (0–1) watched, matching the thumbnail's progress bar: finished
+// videos count as 1, never-started ones as 0.
+export function getWatchedFraction(videoId: string): number {
+  return getResumeProgress(videoId) ?? (isWatched(videoId) ? 1 : 0);
 }

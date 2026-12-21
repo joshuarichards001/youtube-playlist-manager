@@ -55,7 +55,17 @@ type YouTubeVideoDetails = {
   viewCount: number;
 };
 
-type SortValues = "title" | "duration" | "viewCount" | "releaseDate" | "dateAdded";
+type SortValues =
+  | "title"
+  | "duration"
+  | "viewCount"
+  | "releaseDate"
+  | "dateAdded"
+  | "progress";
+
+type SortDirection = "asc" | "desc";
+
+type Sort = { by: SortValues; direction: SortDirection };
 
 type VideoComment = {
   id: string;

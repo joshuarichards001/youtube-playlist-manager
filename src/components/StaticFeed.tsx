@@ -1,5 +1,5 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { sortVideos } from "../helpers/functions";
+import { defaultSort, sortVideos } from "../helpers/functions";
 import useStore from "../helpers/store";
 import MoveDropdown from "./MoveDropdown";
 import ListHeader from "./ListHeader";
@@ -45,7 +45,7 @@ export default function StaticFeed({
   const setCurrentView = useStore((state) => state.setCurrentView);
 
   useEffect(() => {
-    setSort("releaseDate");
+    setSort(defaultSort("releaseDate"));
   }, [setSort]);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
