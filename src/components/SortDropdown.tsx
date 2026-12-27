@@ -3,6 +3,7 @@ import useStore from "../helpers/store";
 
 const OPTIONS: { label: string; by: SortValues }[] = [
   { label: "Title", by: "title" },
+  { label: "Channel", by: "channel" },
   { label: "View Count", by: "viewCount" },
   { label: "Release Date", by: "releaseDate" },
   { label: "Date Added", by: "dateAdded" },

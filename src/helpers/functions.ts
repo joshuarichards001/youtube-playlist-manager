@@ -65,7 +65,7 @@ export const formatTotalDuration = (totalSeconds: number): string => {
 // Direction used when a sort is picked without choosing one explicitly.
 export const defaultSort = (by: SortValues): Sort => ({
   by,
-  direction: by === "title" ? "asc" : "desc",
+  direction: by === "title" || by === "channel" ? "asc" : "desc",
 });
 
 // The value a video is sorted on, or null if it's missing (or NaN).

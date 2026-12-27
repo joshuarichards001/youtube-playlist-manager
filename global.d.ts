@@ -57,6 +57,7 @@ type YouTubeVideoDetails = {
 
 type SortValues =
   | "title"
+  | "channel"
   | "duration"
   | "viewCount"
   | "releaseDate"
